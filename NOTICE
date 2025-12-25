@@ -1,0 +1,228 @@
+================================================================================
+                          SRA ENGINE - NOTICE FILE
+================================================================================
+
+Copyright (c) 2024-2025 SRA Engine Contributors
+
+This product includes software developed by the SRA Engine project
+(https://github.com/yourusername/sra-engine)
+
+================================================================================
+PATENT NOTICES
+================================================================================
+
+This software may implement algorithms and methods that are subject to patents
+or patent applications. The use of these algorithms is granted under the terms
+of the MIT License with Patent Grant as specified in the LICENSE file.
+
+================================================================================
+THIRD-PARTY COMPONENTS AND DEPENDENCIES
+================================================================================
+
+This software includes or depends on the following third-party components,
+each with its own license:
+
+1. Tokio (MIT License)
+   - Copyright (c) 2024 Tokio Contributors
+   - Async runtime for Rust
+   - https://tokio.rs
+
+2. Axum (MIT License)
+   - Copyright (c) 2024 Tower Contributors
+   - Web application framework
+   - https://github.com/tokio-rs/axum
+
+3. SQLx (Apache-2.0 OR MIT)
+   - Copyright (c) 2024 SQLx Contributors
+   - SQL toolkit and query builder
+   - https://github.com/launchbadge/sqlx
+
+4. Serde (Apache-2.0 OR MIT)
+   - Copyright (c) 2024 Serde Developers
+   - Serialization framework
+   - https://serde.rs
+
+5. Chrono (Apache-2.0 OR MIT)
+   - Copyright (c) 2024 Chrono Contributors
+   - Date and time library
+   - https://github.com/chronotope/chrono
+
+6. Reqwest (Apache-2.0 OR MIT)
+   - Copyright (c) 2024 Reqwest Contributors
+   - HTTP client
+   - https://github.com/seanmonstar/reqwest
+
+7. UUID (Apache-2.0 OR MIT)
+   - Copyright (c) 2024 UUID Contributors
+   - UUID library
+   - https://github.com/uuid-rs/uuid
+
+8. Plotters (MIT License)
+   - Copyright (c) 2024 Plotters Contributors
+   - Data visualization library
+   - https://github.com/plotters-rs/plotters
+
+9. Clap (Apache-2.0 OR MIT)
+   - Copyright (c) 2024 Clap Contributors
+   - Command line argument parser
+   - https://github.com/clap-rs/clap
+
+10. Rand (Apache-2.0 OR MIT)
+    - Copyright (c) 2024 Rand Contributors
+    - Random number generation
+    - https://github.com/rust-random/rand
+
+11. Async-GraphQL (Apache-2.0 OR MIT)
+    - Copyright (c) 2024 Async-GraphQL Contributors
+    - GraphQL server library
+    - https://github.com/async-graphql/async-graphql
+
+12. RumqttC (Apache-2.0)
+    - Copyright (c) 2024 RumqttC Contributors
+    - MQTT client library
+    - https://github.com/bytebeamio/rumqtt
+
+================================================================================
+ALGORITHM ATTRIBUTIONS
+================================================================================
+
+Structured Randomness Algorithm (SRA) / Napoleon Algorithm:
+- Original concept and implementation by SRA Engine Contributors
+- Combines deterministic and stochastic approaches for irrigation optimization
+- Patent pending (if applicable)
+
+Machine Learning Components:
+- Transformer architecture inspired by "Attention is All You Need" (Vaswani et al.)
+- Deep learning implementations based on standard neural network architectures
+- Optimization algorithms based on published research (Adam, SGD with momentum)
+
+Soil Physics Calculations:
+- Evapotranspiration calculations based on FAO-56 Penman-Monteith equation
+- Soil moisture dynamics based on standard agricultural physics models
+- Water stress calculations based on crop water stress index (CWSI)
+
+================================================================================
+RESEARCH AND ACADEMIC CITATIONS
+================================================================================
+
+If you use this software in academic research, please cite:
+
+    SRA Engine: A Structured Randomness Algorithm for Intelligent Irrigation
+    SRA Engine Contributors (2024-2025)
+    https://github.com/yourusername/sra-engine
+
+Key research influences:
+- Vaswani, A., et al. (2017). "Attention is All You Need"
+- Allen, R. G., et al. (1998). "FAO Irrigation and Drainage Paper No. 56"
+- Jones, H. G. (2004). "Irrigation scheduling: advantages and pitfalls of
+  plant-based methods"
+
+================================================================================
+DATA SOURCES AND ACKNOWLEDGMENTS
+================================================================================
+
+Weather Data Integration:
+- Supports integration with various weather APIs (OpenWeatherMap, etc.)
+- Users are responsible for obtaining appropriate API keys and licenses
+
+Sensor Compatibility:
+- MQTT protocol support for IoT sensor integration
+- Compatible with standard soil moisture and environmental sensors
+
+================================================================================
+TRADEMARKS
+================================================================================
+
+"SRA Engine" and "Structured Randomness Algorithm" are trademarks or pending
+trademarks of the SRA Engine project.
+
+All other trademarks are property of their respective owners.
+
+================================================================================
+EXPORT CONTROL CLASSIFICATION
+================================================================================
+
+This software may be subject to U.S. Export Administration Regulations (EAR)
+and/or International Traffic in Arms Regulations (ITAR). Users are responsible
+for ensuring compliance with applicable export control laws.
+
+Classification: Publicly available (if applicable)
+ECCN: Not determined (consult export control specialist if needed)
+
+================================================================================
+AGRICULTURAL DISCLAIMERS
+================================================================================
+
+This software provides irrigation recommendations based on algorithms and
+sensor data. These recommendations should be used as guidance only and must
+be validated against:
+
+- Local water regulations and restrictions
+- Actual field conditions and observations
+- Professional agricultural advice
+- Crop-specific requirements
+- Regional climate patterns
+- Soil characteristics and testing
+
+The software developers and contributors are not responsible for:
+- Crop yields or losses
+- Water usage compliance
+- Equipment damage or malfunction
+- Integration issues with third-party systems
+- Accuracy of third-party sensor data or weather information
+
+================================================================================
+SECURITY CONSIDERATIONS
+================================================================================
+
+Users are responsible for:
+- Securing API keys and credentials
+- Network security for MQTT and HTTP connections
+- Regular security updates and patches
+- Monitoring for vulnerabilities
+- Implementing appropriate access controls
+
+The Contributors make reasonable efforts to address security issues but provide
+no guarantees. Report security vulnerabilities responsibly to the project
+maintainers.
+
+================================================================================
+CONTRIBUTION ACKNOWLEDGMENTS
+================================================================================
+
+This project is the result of contributions from individuals and organizations
+committed to advancing sustainable agriculture and water resource management.
+
+Special thanks to all contributors who have provided:
+- Code contributions and bug fixes
+- Documentation and examples
+- Testing and feedback
+- Research and algorithm development
+- Community support and advocacy
+
+For a complete list of contributors, see:
+https://github.com/yourusername/sra-engine/graphs/contributors
+
+================================================================================
+CONTACT INFORMATION
+================================================================================
+
+Project Website: https://github.com/yourusername/sra-engine
+Issue Tracker: https://github.com/yourusername/sra-engine/issues
+Documentation: https://github.com/yourusername/sra-engine/docs
+
+For licensing inquiries: [Add contact email]
+For security issues: [Add security contact]
+
+================================================================================
+VERSION INFORMATION
+================================================================================
+
+This NOTICE file corresponds to:
+- SRA Engine version: 0.2.0
+- Last updated: 2025
+- License version: MIT with Patent Grant and Enhanced Protections
+
+================================================================================
+
+END OF NOTICE FILE

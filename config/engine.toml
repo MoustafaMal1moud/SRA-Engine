@@ -1,0 +1,43 @@
+# SRA Engine Configuration
+# Controls adaptive coefficient (Cs) behavior and NPK weighting
+
+# Initial structured randomness coefficient (0.0 = deterministic, 1.0 = random)
+init_cs = 0.4
+
+# Minimum Cs value (prevents fully deterministic behavior)
+cs_min = 0.05
+
+# Maximum Cs value (prevents fully random behavior)
+cs_max = 0.9
+
+# Learning rate for Cs adaptation
+alpha_cs = 0.05
+
+# Weight of error term in Cs update
+beta_error = 0.7
+
+# Weight of variance term in Cs update
+gamma_var = 0.3
+
+# Stability offset (encourages equilibrium)
+delta = 0.1
+
+# Smoothing factor for Cs transitions (0 = no smoothing, 1 = full smoothing)
+beta_smooth = 0.2
+
+# Variance exponential moving average factor
+alpha_var = 0.85
+
+# Adaptation mode: "fast", "slow", "adaptive"
+cs_mode = "slow"
+
+# Save state snapshot every N steps
+state_save_interval = 10
+
+# Random seed for reproducibility
+seed = 42
+
+# NPK weighting coefficients for deterministic component
+k1_n = 0.5  # Nitrogen weight
+k2_p = 0.3  # Phosphorus weight
+k3_k = 0.2  # Potassium weight

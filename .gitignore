@@ -1,0 +1,145 @@
+# Rust
+target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# Build artifacts
+*.o
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Generated files
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# Runtime directories
+logs/
+snapshots/
+data/
+db/
+tmp/
+
+# Test outputs
+smoke_test.csv
+test_results.csv
+*.csv.bak
+
+# Coverage
+cobertura.xml
+tarpaulin-report.html
+*.profraw
+*.profdata
+
+# Benchmarks
+criterion/
+bench_results/
+
+# IDE - VSCode
+.vscode/
+*.code-workspace
+
+# IDE - IntelliJ / CLion / RustRover
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea_modules/
+
+# IDE - Sublime
+*.sublime-project
+*.sublime-workspace
+
+# IDE - Vim
+.vim/
+*.swp
+*.swo
+Session.vim
+
+# IDE - Emacs
+*~
+\#*\#
+.\#*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+.Trash-*
+
+# Docker
+docker-compose.override.yml
+.env
+*.env.local
+
+# Kubernetes
+kubeconfig
+*.kubeconfig
+kustomization.yaml.bak
+
+# Secrets and credentials
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# Backup files
+*.bak
+*.backup
+*.old
+*~
+
+# Deployment artifacts
+*.tar.gz
+*.zip
+release/
+dist/
+
+# Python (for scripts)
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+venv/
+env/
+ENV/
+
+# Node (if using any JS tools)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Documentation build
+docs/_build/
+docs/.doctrees/
+site/
+
+# Cache directories
+.cache/
+*.cache
+
+# Editor backups
+.#*
+\#*#
+
+# Project specific
+config/*.local.toml

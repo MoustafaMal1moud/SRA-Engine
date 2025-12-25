@@ -1,0 +1,385 @@
+# Kubernetes Service and Ingress for SRA Engine
+# Exposes the application to internal and external traffic
+
+---
+# ClusterIP Service - Internal communication
+apiVersion: v1
+kind: Service
+metadata:
+  name: sra-engine-service
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: api
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+spec:
+  type: ClusterIP
+  selector:
+    app: sra-engine
+    component: api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+  sessionAffinity: ClientIP
+  sessionAffinityConfig:
+    clientIP:
+      timeoutSeconds: 3600
+
+---
+# Headless Service - For direct pod access (optional)
+apiVersion: v1
+kind: Service
+metadata:
+  name: sra-engine-headless
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: api
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: sra-engine
+    component: api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+
+---
+# LoadBalancer Service - External access (alternative to Ingress)
+apiVersion: v1
+kind: Service
+metadata:
+  name: sra-engine-lb
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: api
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+spec:
+  type: LoadBalancer
+  selector:
+    app: sra-engine
+    component: api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: http
+      protocol: TCP
+  sessionAffinity: ClientIP
+
+---
+# Ingress - HTTP/HTTPS routing with TLS
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sra-engine-ingress
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+  annotations:
+    # Ingress class
+    kubernetes.io/ingress.class: "nginx"
+
+    # Certificate management (cert-manager)
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+
+    # NGINX specific annotations
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1.2 TLSv1.3"
+
+    # Rate limiting
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+    nginx.ingress.kubernetes.io/limit-connections: "50"
+
+    # CORS
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+
+    # Request size
+    nginx.ingress.kubernetes.io/proxy-body-size: "2m"
+
+    # Timeouts
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "30"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+
+    # Headers
+    nginx.ingress.kubernetes.io/configuration-snippet: |
+      more_set_headers "X-Frame-Options: DENY";
+      more_set_headers "X-Content-Type-Options: nosniff";
+      more_set_headers "X-XSS-Protection: 1; mode=block";
+      more_set_headers "Referrer-Policy: strict-origin-when-cross-origin";
+
+    # Monitoring
+    nginx.ingress.kubernetes.io/enable-access-log: "true"
+    nginx.ingress.kubernetes.io/enable-rewrite-log: "true"
+spec:
+  tls:
+    - hosts:
+        - api.sra-engine.example.com
+        - sra-engine.example.com
+      secretName: sra-engine-tls
+  rules:
+    # Main API domain
+    - host: api.sra-engine.example.com
+      http:
+        paths:
+          # Health check - no authentication
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: sra-engine-service
+                port:
+                  name: http
+
+          # API v1 endpoints
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: sra-engine-service
+                port:
+                  name: http
+
+          # Legacy endpoints (backward compatibility)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sra-engine-service
+                port:
+                  name: http
+
+    # Alternative domain
+    - host: sra-engine.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sra-engine-service
+                port:
+                  name: http
+
+---
+# Ingress for Monitoring (Prometheus/Grafana)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sra-engine-monitoring-ingress
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: monitoring
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+
+    # Basic authentication for monitoring endpoints
+    nginx.ingress.kubernetes.io/auth-type: basic
+    nginx.ingress.kubernetes.io/auth-secret: monitoring-auth
+    nginx.ingress.kubernetes.io/auth-realm: "SRA Engine Monitoring"
+spec:
+  tls:
+    - hosts:
+        - monitoring.sra-engine.example.com
+      secretName: sra-engine-monitoring-tls
+  rules:
+    - host: monitoring.sra-engine.example.com
+      http:
+        paths:
+          # Prometheus
+          - path: /prometheus
+            pathType: Prefix
+            backend:
+              service:
+                name: prometheus-service
+                port:
+                  number: 9090
+
+          # Grafana
+          - path: /grafana
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana-service
+                port:
+                  number: 3000
+
+---
+# NetworkPolicy - Control traffic flow
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sra-engine-network-policy
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+spec:
+  podSelector:
+    matchLabels:
+      app: sra-engine
+  policyTypes:
+    - Ingress
+    - Egress
+
+  # Ingress rules - what can reach the pods
+  ingress:
+    # Allow from ingress controller
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+
+    # Allow from same namespace
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8080
+
+    # Allow health checks from kubelet
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 8080
+
+  # Egress rules - where pods can reach
+  egress:
+    # Allow DNS
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: UDP
+          port: 53
+
+    # Allow PostgreSQL
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+
+    # Allow Redis
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - protocol: TCP
+          port: 6379
+
+    # Allow external HTTPS (for weather API, etc.)
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 443
+
+    # Allow external HTTP
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - protocol: TCP
+          port: 80
+
+---
+# Service for PostgreSQL
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+  namespace: sra-engine
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP
+
+---
+# Service for Redis
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: sra-engine
+  labels:
+    app: redis
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: 6379
+      protocol: TCP
+
+---
+# Service for Prometheus (monitoring)
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-service
+  namespace: sra-engine
+  labels:
+    app: prometheus
+spec:
+  type: ClusterIP
+  selector:
+    app: prometheus
+  ports:
+    - name: web
+      port: 9090
+      targetPort: 9090
+      protocol: TCP
+
+---
+# Service for Grafana (monitoring)
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-service
+  namespace: sra-engine
+  labels:
+    app: grafana
+spec:
+  type: ClusterIP
+  selector:
+    app: grafana
+  ports:
+    - name: web
+      port: 3000
+      targetPort: 3000
+      protocol: TCP

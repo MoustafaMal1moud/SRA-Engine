@@ -1,0 +1,125 @@
+[package]
+name = "sra_engine"
+version = "0.2.0"
+edition = "2021"
+authors = ["SRA Team"]
+description = "Structured Randomness Algorithm (Napoleon Algorithm) for Intelligent Irrigation"
+license = "MIT"
+repository = "https://github.com/yourusername/sra-engine"
+keywords = ["irrigation", "agriculture", "water", "optimization", "machine-learning"]
+categories = ["science", "algorithms", "simulation"]
+
+[dependencies]
+# Core dependencies
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rand = "0.8"
+rand_distr = "0.4"
+log = "0.4"
+env_logger = "0.11"
+thiserror = "1.0"
+csv = "1.3"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.6", features = ["v4", "serde"] }
+
+# CLI dependencies
+clap = { version = "4.5", features = ["derive", "cargo"] }
+colored = "2.1"
+indicatif = "0.17"
+term_size = "0.3"
+
+# Configuration
+toml = "0.8"
+
+# Async support (always available for library)
+futures = "0.3"
+async-trait = "0.1"
+
+# HTTP client with default runtime - needed for sensors and weather
+reqwest = { version = "0.11", features = ["json", "rustls-tls"], default-features = false }
+
+# Async runtime - always available since reqwest needs it
+tokio = { version = "1.35", features = ["rt-multi-thread", "macros", "signal"] }
+
+# Server feature (REST API) - additional tokio features
+axum = { version = "0.7", features = ["ws"], optional = true }
+tower = { version = "0.4", optional = true }
+tower-http = { version = "0.5", features = ["cors", "compression-gzip", "limit", "timeout", "trace"], optional = true }
+
+# WebSocket support
+axum-extra = { version = "0.9", features = ["typed-header"], optional = true }
+tokio-tungstenite = { version = "0.21", optional = true }
+futures-util = { version = "0.3", optional = true }
+
+# GraphQL support
+async-graphql = { version = "7.0", features = ["playground"], optional = true }
+
+# Database feature
+sqlx = { version = "0.8.2", features = ["runtime-tokio-rustls", "postgres", "sqlite", "chrono"], optional = true }
+
+# Plotting feature
+plotters = { version = "0.3", optional = true }
+
+# MQTT feature
+rumqttc = { version = "0.23", optional = true }
+serde_yaml = "0.9.34"
+clap_complete = "4.5.60"
+console = "0.16.1"
+
+[dev-dependencies]
+tokio = { version = "1.0", features = ["full", "test-util"] }
+criterion = "0.5"
+proptest = "1.4"
+flate2 = "1.0"
+# Examples dependencies
+tokio-tungstenite = "0.21"
+futures-util = "0.3"
+reqwest = { version = "0.11", features = ["json"] }
+
+[features]
+default = ["core"]
+core = []
+server = ["axum", "tower", "tower-http"]
+websocket = ["server", "axum-extra", "tokio-tungstenite", "futures-util"]
+graphql = ["server", "async-graphql"]
+database = ["sqlx"]
+plot = ["plotters"]
+mqtt = ["rumqttc"]
+full = ["server", "websocket", "graphql", "database", "plot", "mqtt"]
+
+[[bin]]
+name = "sra-engine"
+path = "src/main.rs"
+
+[lib]
+name = "sra_engine"
+path = "src/lib.rs"
+
+[[bench]]
+name = "engine_bench"
+harness = false
+
+[[bench]]
+name = "ml_bench"
+harness = false
+
+[[bench]]
+name = "advanced_bench"
+harness = false
+
+[[bench]]
+name = "rest_api_bench"
+harness = false
+required-features = ["server"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 0
+
+[profile.bench]
+opt-level = 3

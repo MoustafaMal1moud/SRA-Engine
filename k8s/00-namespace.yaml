@@ -1,0 +1,61 @@
+# Kubernetes Namespace for SRA Engine
+# Isolates all SRA Engine resources in a dedicated namespace
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sra-engine
+  labels:
+    name: sra-engine
+    app: sra-engine
+    environment: production
+    managed-by: kubernetes
+  annotations:
+    description: "Smart irrigation system using Structured Randomness Algorithm"
+
+---
+# Resource Quota - Limit total resources in namespace
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: sra-engine-quota
+  namespace: sra-engine
+spec:
+  hard:
+    requests.cpu: "8"
+    requests.memory: 8Gi
+    limits.cpu: "16"
+    limits.memory: 16Gi
+    persistentvolumeclaims: "10"
+    services.loadbalancers: "2"
+    services.nodeports: "5"
+
+---
+# Limit Range - Set default resource limits for pods
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: sra-engine-limits
+  namespace: sra-engine
+spec:
+  limits:
+  - max:
+      cpu: "4"
+      memory: 2Gi
+    min:
+      cpu: 100m
+      memory: 64Mi
+    default:
+      cpu: 500m
+      memory: 256Mi
+    defaultRequest:
+      cpu: 250m
+      memory: 128Mi
+    type: Container
+  - max:
+      cpu: "8"
+      memory: 4Gi
+    min:
+      cpu: 200m
+      memory: 128Mi
+    type: Pod

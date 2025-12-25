@@ -1,0 +1,354 @@
+# Kubernetes RBAC (Role-Based Access Control) for SRA Engine
+# Defines service accounts, roles, and permissions
+
+---
+# ServiceAccount for SRA Engine pods
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sra-engine-sa
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: rbac
+automountServiceAccountToken: true
+
+---
+# Role - Permissions within the namespace
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sra-engine-role
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: rbac
+rules:
+  # Allow reading ConfigMaps
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+
+  # Allow reading Secrets (needed for credentials)
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - sra-engine-api-keys
+      - postgres-credentials
+      - redis-credentials
+      - weather-api-key
+    verbs: ["get"]
+
+  # Allow reading own pod information
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+
+  # Allow reading services (for service discovery)
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
+
+  # Allow reading endpoints
+  - apiGroups: [""]
+    resources: ["endpoints"]
+    verbs: ["get", "list", "watch"]
+
+---
+# RoleBinding - Bind role to service account
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sra-engine-rolebinding
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: rbac
+subjects:
+  - kind: ServiceAccount
+    name: sra-engine-sa
+    namespace: sra-engine
+roleRef:
+  kind: Role
+  name: sra-engine-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# ServiceAccount for monitoring (Prometheus)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus-sa
+  namespace: sra-engine
+  labels:
+    app: prometheus
+    component: monitoring
+
+---
+# ClusterRole for Prometheus (needs cluster-wide access)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-clusterrole
+  labels:
+    app: prometheus
+    component: monitoring
+rules:
+  # Allow reading nodes
+  - apiGroups: [""]
+    resources: ["nodes", "nodes/proxy", "nodes/metrics"]
+    verbs: ["get", "list", "watch"]
+
+  # Allow reading pods
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+
+  # Allow reading services
+  - apiGroups: [""]
+    resources: ["services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+
+  # Allow reading ingresses
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+
+---
+# ClusterRoleBinding for Prometheus
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-clusterrolebinding
+  labels:
+    app: prometheus
+    component: monitoring
+subjects:
+  - kind: ServiceAccount
+    name: prometheus-sa
+    namespace: sra-engine
+roleRef:
+  kind: ClusterRole
+  name: prometheus-clusterrole
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# ServiceAccount for database backup jobs
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backup-sa
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: backup
+
+---
+# Role for backup jobs
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backup-role
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: backup
+rules:
+  # Allow reading secrets for backup credentials
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - backup-credentials
+      - postgres-credentials
+    verbs: ["get"]
+
+  # Allow reading ConfigMaps
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+
+  # Allow creating and managing jobs
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "delete"]
+
+  # Allow reading pods (to check job status)
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list"]
+
+---
+# RoleBinding for backup service account
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backup-rolebinding
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: backup
+subjects:
+  - kind: ServiceAccount
+    name: backup-sa
+    namespace: sra-engine
+roleRef:
+  kind: Role
+  name: backup-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# ServiceAccount for CI/CD deployments
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cicd-deploy-sa
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: cicd
+
+---
+# Role for CI/CD deployments
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cicd-deploy-role
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: cicd
+rules:
+  # Allow managing deployments
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+
+  # Allow managing services
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+
+  # Allow managing configmaps
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+
+  # Allow managing secrets
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+
+  # Allow managing ingresses
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+
+  # Allow managing HPA
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch"]
+
+  # Allow reading pods
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+
+  # Allow managing jobs (for migrations, etc.)
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "watch", "create", "delete"]
+
+---
+# RoleBinding for CI/CD service account
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cicd-deploy-rolebinding
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: cicd
+subjects:
+  - kind: ServiceAccount
+    name: cicd-deploy-sa
+    namespace: sra-engine
+roleRef:
+  kind: Role
+  name: cicd-deploy-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# PodSecurityPolicy (if using PSP - deprecated in K8s 1.25+)
+# Use Pod Security Standards or OPA Gatekeeper instead
+apiVersion: policy/v1beta1
+kind: PodSecurityPolicy
+metadata:
+  name: sra-engine-psp
+  labels:
+    app: sra-engine
+    component: security
+  annotations:
+    seccomp.security.alpha.kubernetes.io/allowedProfileNames: 'runtime/default'
+    apparmor.security.beta.kubernetes.io/allowedProfileNames: 'runtime/default'
+    seccomp.security.alpha.kubernetes.io/defaultProfileName: 'runtime/default'
+    apparmor.security.beta.kubernetes.io/defaultProfileName: 'runtime/default'
+spec:
+  privileged: false
+  allowPrivilegeEscalation: false
+  requiredDropCapabilities:
+    - ALL
+  volumes:
+    - 'configMap'
+    - 'emptyDir'
+    - 'projected'
+    - 'secret'
+    - 'downwardAPI'
+    - 'persistentVolumeClaim'
+  hostNetwork: false
+  hostIPC: false
+  hostPID: false
+  runAsUser:
+    rule: 'MustRunAsNonRoot'
+  seLinux:
+    rule: 'RunAsAny'
+  supplementalGroups:
+    rule: 'RunAsAny'
+  fsGroup:
+    rule: 'RunAsAny'
+  readOnlyRootFilesystem: true
+
+---
+# Role to use the PodSecurityPolicy
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: sra-engine-psp-role
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: security
+rules:
+  - apiGroups: ['policy']
+    resources: ['podsecuritypolicies']
+    verbs: ['use']
+    resourceNames:
+      - sra-engine-psp
+
+---
+# RoleBinding for PSP
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: sra-engine-psp-rolebinding
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: security
+subjects:
+  - kind: ServiceAccount
+    name: sra-engine-sa
+    namespace: sra-engine
+roleRef:
+  kind: Role
+  name: sra-engine-psp-role
+  apiGroup: rbac.authorization.k8s.io

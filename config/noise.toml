@@ -1,0 +1,14 @@
+# Structured Noise Configuration
+# Controls the random component (R) in the SRA algorithm
+
+# Sinusoidal frequency (radians per step)
+# Higher values = faster oscillation
+sin_freq = 0.1
+
+# Sinusoidal amplitude (fraction of N component)
+# Controls magnitude of periodic variation
+sin_amp = 0.2
+
+# Gaussian noise standard deviation
+# Controls random perturbation magnitude
+gauss_sigma = 0.03

@@ -1,0 +1,230 @@
+# Kubernetes ConfigMap for SRA Engine Configuration
+# Contains application configuration files and environment settings
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sra-engine-config
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: config
+data:
+  # Engine Configuration (TOML)
+  engine.toml: |
+    # SRA Engine Core Configuration
+
+    # Initial structured randomness coefficient (0.0 = deterministic, 1.0 = random)
+    init_cs = 0.4
+
+    # Minimum Cs value (prevents fully deterministic behavior)
+    cs_min = 0.05
+
+    # Maximum Cs value (prevents fully random behavior)
+    cs_max = 0.9
+
+    # Learning rate for Cs adaptation
+    alpha_cs = 0.05
+
+    # Weight of error term in Cs update
+    beta_error = 0.7
+
+    # Weight of variance term in Cs update
+    gamma_var = 0.3
+
+    # Stability offset (encourages equilibrium)
+    delta = 0.1
+
+    # Smoothing factor for Cs transitions
+    beta_smooth = 0.2
+
+    # Variance exponential moving average factor
+    alpha_var = 0.85
+
+    # Adaptation mode: "fast", "slow", "adaptive"
+    cs_mode = "slow"
+
+    # Save state snapshot every N steps
+    state_save_interval = 10
+
+    # Random seed for reproducibility
+    seed = 42
+
+    # NPK weighting coefficients for deterministic component
+    k1_n = 0.5  # Nitrogen weight
+    k2_p = 0.3  # Phosphorus weight
+    k3_k = 0.2  # Potassium weight
+
+  # Noise Configuration (TOML)
+  noise.toml: |
+    # Structured Randomness Configuration
+
+    # Sinusoidal frequency
+    sin_freq = 0.1
+
+    # Sinusoidal amplitude
+    sin_amp = 0.2
+
+    # Gaussian noise standard deviation
+    gauss_sigma = 0.03
+
+  # Simulation Configuration (TOML)
+  simulation.toml: |
+    # Simulation Parameters
+
+    # Number of simulation steps
+    steps = 500
+
+    # Salinity impact factor
+    salinity_penalty = 0.05
+
+    # Base target moisture level
+    base_target_moisture = 0.5
+
+    # Time step in hours
+    time_step_hours = 1.0
+
+---
+# Environment Variables ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sra-engine-env
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: env
+data:
+  # Application settings
+  RUST_LOG: "info"
+  RUST_BACKTRACE: "0"
+  CONFIG_DIR: "/app/config"
+
+  # Rate limiting
+  MAX_REQUESTS_PER_MINUTE: "60"
+  MAX_REQUESTS_PER_HOUR: "1000"
+
+  # Server settings
+  API_PORT: "8080"
+
+  # Feature flags
+  ENABLE_METRICS: "true"
+  ENABLE_COMPRESSION: "true"
+
+  # Database connection (non-sensitive parts)
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"
+  DB_NAME: "sra_engine"
+
+  # Redis connection
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+
+---
+# Nginx Configuration ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-config
+  namespace: sra-engine
+  labels:
+    app: sra-engine
+    component: nginx
+data:
+  nginx.conf: |
+    user nginx;
+    worker_processes auto;
+    error_log /var/log/nginx/error.log warn;
+    pid /var/run/nginx.pid;
+
+    events {
+        worker_connections 1024;
+        use epoll;
+    }
+
+    http {
+        include /etc/nginx/mime.types;
+        default_type application/octet-stream;
+
+        log_format main '$remote_addr - $remote_user [$time_local] "$request" '
+                        '$status $body_bytes_sent "$http_referer" '
+                        '"$http_user_agent" "$http_x_forwarded_for"';
+
+        access_log /var/log/nginx/access.log main;
+
+        sendfile on;
+        tcp_nopush on;
+        tcp_nodelay on;
+        keepalive_timeout 65;
+        types_hash_max_size 2048;
+
+        # Gzip compression
+        gzip on;
+        gzip_vary on;
+        gzip_proxied any;
+        gzip_comp_level 6;
+        gzip_types text/plain text/css text/xml text/javascript
+                   application/json application/javascript application/xml+rss
+                   application/rss+xml font/truetype font/opentype
+                   application/vnd.ms-fontobject image/svg+xml;
+
+        # Rate limiting zones
+        limit_req_zone $binary_remote_addr zone=api_limit:10m rate=60r/m;
+        limit_req_zone $http_x_device_id zone=device_limit:10m rate=120r/m;
+
+        # Upstream backend
+        upstream sra_backend {
+            least_conn;
+            server sra-engine-service:8080 max_fails=3 fail_timeout=30s;
+        }
+
+        server {
+            listen 80;
+            server_name _;
+
+            # Security headers
+            add_header X-Frame-Options "DENY" always;
+            add_header X-Content-Type-Options "nosniff" always;
+            add_header X-XSS-Protection "1; mode=block" always;
+
+            # Client body size limit
+            client_max_body_size 2M;
+
+            # Health check endpoint (no rate limit)
+            location = /health {
+                proxy_pass http://sra_backend;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+                access_log off;
+            }
+
+            # API endpoints with rate limiting
+            location /api/ {
+                limit_req zone=api_limit burst=10 nodelay;
+                limit_req zone=device_limit burst=20 nodelay;
+
+                proxy_pass http://sra_backend;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+
+                proxy_connect_timeout 30s;
+                proxy_send_timeout 30s;
+                proxy_read_timeout 30s;
+            }
+
+            # All other requests
+            location / {
+                limit_req zone=api_limit burst=10 nodelay;
+
+                proxy_pass http://sra_backend;
+                proxy_set_header Host $host;
+                proxy_set_header X-Real-IP $remote_addr;
+                proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+            }
+        }
+    }

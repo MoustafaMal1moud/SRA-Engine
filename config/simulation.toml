@@ -1,0 +1,17 @@
+# Simulation Configuration
+# Controls simulation parameters and environmental model
+
+# Number of simulation steps to run
+steps = 500
+
+# Salinity penalty factor (reduces N component)
+# Higher values = stronger penalty for high salinity
+salinity_penalty = 0.05
+
+# Base target moisture percentage (0.0 - 1.0)
+# Adjusted dynamically based on humidity
+base_target_moisture = 0.5
+
+# Time step duration in hours
+# Used for temporal modeling
+time_step_hours = 1.0
